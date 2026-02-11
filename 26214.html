@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For You 🤍</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --cream:      #faf5ee;
+      --warm-white: #fffcf7;
+      --blush:      #e8c4b0;
+      --blush-dk:   #d4a890;
+      --rose:       #c07060;
+      --terra:      #a85848;
+      --ink:        #2c1e14;
+      --ink-mid:    #5c4030;
+      --ink-soft:   #907060;
+      --shadow:     rgba(44,30,20,.12);
+    }
+
+    html, body { height:100%; width:100%; overflow:hidden; }
+
+    body {
+      background: var(--cream);
+      font-family: 'Jost', sans-serif;
+      color: var(--ink);
+    }
+
+    /* ── BG ── */
+    .bg {
+      position:fixed; inset:0; z-index:0;
+      background:
+        radial-gradient(ellipse at 15% 60%, rgba(232,196,176,.3) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 25%, rgba(192,112,96,.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 90%, rgba(232,196,176,.2) 0%, transparent 50%);
+    }
+
+    /* ── Petals ── */
+    .petal {
+      position:fixed; pointer-events:none; z-index:1;
+      border-radius:60% 0 60% 0; opacity:0;
+      animation:petalFall linear infinite;
+    }
+    @keyframes petalFall {
+      0%   { transform:translateY(-10px) rotate(0deg) scale(1);   opacity:0; }
+      8%   { opacity:.45; }
+      88%  { opacity:.2; }
+      100% { transform:translateY(106vh) rotate(480deg) scale(.6); opacity:0; }
+    }
+
+    /* ── Scene ── */
+    #scene {
+      position:relative; z-index:10;
+      width:100vw; height:100vh;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+    }
+
+    /* ── Hint ── */
+    #hint {
+      font-size:11px; letter-spacing:.25em;
+      text-transform:uppercase; color:var(--ink-soft);
+      margin-bottom:28px;
+      opacity:0; animation:fadeIn .8s ease 1.7s forwards;
+      transition:opacity .5s;
+    }
+    #hint.gone { opacity:0 !important; pointer-events:none; }
+
+    /* ── Envelope wrapper ── */
+    #env-wrap {
+      position:relative;
+      width:320px; height:220px;
+      cursor:pointer;
+      perspective:900px;
+      opacity:0; animation:fadeIn 1s cubic-bezier(.16,1,.3,1) .5s forwards;
+    }
+    #env-wrap:not(.opened):hover #env-body {
+      transform:translateY(-5px);
+      box-shadow:0 22px 64px var(--shadow);
+    }
+
+    /* body */
+    #env-body {
+      position:absolute; inset:0;
+      background:var(--warm-white);
+      border-radius:4px 4px 6px 6px;
+      box-shadow:0 8px 32px var(--shadow), 0 2px 8px var(--shadow);
+      transition:transform .4s ease, box-shadow .4s ease;
+      overflow:hidden;
+    }
+    /* bottom fold triangle */
+    #env-body::after {
+      content:''; position:absolute; bottom:0; left:0; right:0; height:0;
+      border-left:160px solid transparent;
+      border-right:160px solid transparent;
+      border-bottom:110px solid var(--blush);
+      opacity:.5;
+    }
+    /* side triangles */
+    .env-side { position:absolute; bottom:0; width:0; height:0; z-index:1; }
+    .env-side.left  {
+      left:0;
+      border-bottom:220px solid transparent;
+      border-left:160px solid var(--blush-dk);
+      opacity:.3;
+    }
+    .env-side.right {
+      right:0;
+      border-bottom:220px solid transparent;
+      border-right:160px solid var(--blush-dk);
+      opacity:.3;
+    }
+
+    /* heart seal */
+    #seal {
+      position:absolute; left:50%; top:50%;
+      transform:translate(-50%,-50%);
+      z-index:3; font-size:30px; line-height:1;
+      transition:transform .3s ease, opacity .4s ease;
+      user-select:none;
+    }
+    #env-wrap:not(.opened):hover #seal { transform:translate(-50%,-50%) scale(1.2); }
+
+    /* ── Flap ── */
+    #flap {
+      position:absolute; top:0; left:0;
+      width:320px; height:0;
+      z-index:4;
+      transform-origin:top center;
+      transform-style:preserve-3d;
+      transition:transform .75s cubic-bezier(.4,0,.2,1);
+    }
+    .flap-face {
+      position:absolute; top:0; left:0;
+      width:0; height:0;
+      border-left:160px solid transparent;
+      border-right:160px solid transparent;
+      backface-visibility:hidden;
+    }
+    #flap-front { border-top:120px solid var(--blush); opacity:.9; }
+    #flap-back  { border-top:120px solid var(--blush-dk); opacity:.75; transform:rotateX(180deg); }
+
+    #env-wrap.opened #flap  { transform:rotateX(-180deg); }
+    #env-wrap.opened #seal  { opacity:0; transform:translate(-50%,-50%) scale(.4); }
+
+    /* ── Letter peeking ── */
+    #letter-peek {
+      position:absolute; bottom:8px; left:50%;
+      transform:translateX(-50%) translateY(0);
+      width:280px; z-index:2;
+      opacity:0; pointer-events:none;
+      transition:transform .9s cubic-bezier(.16,1,.3,1) .4s,
+                 opacity    .5s ease .4s;
+    }
+    .peek-paper {
+      background:var(--warm-white);
+      height:64px; border-radius:3px 3px 0 0;
+      box-shadow:0 -4px 12px rgba(44,30,20,.08);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .peek-paper span {
+      font-family:'Cormorant Garamond',serif;
+      font-style:italic; font-size:13px;
+      color:var(--ink-soft); letter-spacing:.07em;
+    }
+    #env-wrap.opened #letter-peek {
+      transform:translateX(-50%) translateY(-90px);
+      opacity:1;
+    }
+
+    /* ── Full letter overlay ── */
+    #letter-overlay {
+      position:fixed; inset:0; z-index:20;
+      display:flex; align-items:center; justify-content:center;
+      padding:24px; pointer-events:none; opacity:0;
+    }
+    #letter-overlay.visible { pointer-events:all; opacity:1; }
+
+    #backdrop {
+      position:absolute; inset:0;
+      background:rgba(250,245,238,.72);
+      backdrop-filter:blur(8px);
+      opacity:0; transition:opacity .7s ease;
+    }
+    #letter-overlay.visible #backdrop { opacity:1; }
+
+    /* paper */
+    #letter-paper {
+      position:relative; z-index:1;
+      background:var(--warm-white);
+      width:100%; max-width:440px;
+      padding:54px 54px 48px;
+      border-radius:2px;
+      box-shadow:
+        0 4px 16px rgba(44,30,20,.07),
+        0 28px 80px rgba(44,30,20,.13),
+        0 0 0 1px rgba(255,255,255,.9) inset;
+      transform:translateY(70px) scale(.94);
+      opacity:0;
+      transition:transform .85s cubic-bezier(.16,1,.3,1) .25s,
+                 opacity    .65s ease .2s;
+      overflow:hidden;
+    }
+    #letter-overlay.visible #letter-paper {
+      transform:translateY(0) scale(1);
+      opacity:1;
+    }
+
+    /* ruled lines */
+    #letter-paper::before {
+      content:''; position:absolute; inset:0;
+      background-image:repeating-linear-gradient(
+        to bottom,
+        transparent 0px, transparent 31px,
+        rgba(232,196,176,.22) 31px, rgba(232,196,176,.22) 32px
+      );
+      pointer-events:none;
+    }
+
+    /* corner ornaments */
+    .orn {
+      position:absolute; font-size:10px;
+      color:var(--blush-dk); opacity:.45;
+    }
+    .orn.tl { top:16px; left:20px; }
+    .orn.tr { top:16px; right:20px; }
+    .orn.bl { bottom:16px; left:20px; }
+    .orn.br { bottom:16px; right:20px; }
+
+    /* letter content */
+    .l-date {
+      font-size:10px; letter-spacing:.25em;
+      text-transform:uppercase; color:var(--ink-soft);
+      margin-bottom:28px; position:relative; z-index:1;
+    }
+    .l-h1 {
+      font-family:'Cormorant Garamond',serif;
+      font-weight:300; line-height:1.08;
+      font-size:clamp(2.2rem,8vw,3.2rem);
+      color:var(--ink); position:relative; z-index:1;
+    }
+    .l-h1 em { font-style:italic; color:var(--terra); }
+
+    .l-rule {
+      width:28px; height:1px;
+      background:var(--rose);
+      margin:24px 0; position:relative; z-index:1;
+    }
+    .l-body {
+      font-family:'Cormorant Garamond',serif;
+      font-size:1.22rem; font-weight:300;
+      line-height:1.9; color:var(--ink-mid);
+      margin-bottom:26px; position:relative; z-index:1;
+    }
+    .l-blessing {
+      font-family:'Cormorant Garamond',serif;
+      font-style:italic; font-size:1.1rem;
+      line-height:1.75; color:var(--ink-soft);
+      padding-left:16px;
+      border-left:2px solid var(--blush);
+      position:relative; z-index:1;
+    }
+    .l-close {
+      margin-top:38px;
+      display:flex; align-items:center; gap:10px;
+      position:relative; z-index:1;
+    }
+    .l-close-line {
+      flex:1; height:1px;
+      background:linear-gradient(90deg,transparent,var(--blush));
+    }
+    .l-close-text {
+      font-size:10px; letter-spacing:.2em;
+      text-transform:uppercase; color:var(--ink-soft);
+    }
+
+    /* ── Floating hearts ── */
+    #hearts { position:fixed; inset:0; pointer-events:none; z-index:30; }
+    .hf {
+      position:absolute; bottom:0; opacity:0; color:var(--rose);
+      animation:hFloat ease-in-out forwards;
+    }
+    @keyframes hFloat {
+      0%   { transform:translateY(0)    rotate(-10deg) scale(1);  opacity:0; }
+      15%  { opacity:.5; }
+      80%  { opacity:.15; }
+      100% { transform:translateY(-180px) rotate(15deg) scale(.35); opacity:0; }
+    }
+
+    @keyframes fadeIn { to { opacity:1; } }
+
+    @media (max-width:420px) {
+      #env-wrap { width:280px; }
+      #flap { width:280px; }
+      .flap-face, #env-body::after {
+        border-left-width:140px;
+        border-right-width:140px;
+      }
+      .env-side.left  { border-left-width:140px; }
+      .env-side.right { border-right-width:140px; }
+      #letter-peek { width:248px; }
+      #letter-paper { padding:40px 32px 36px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg"></div>
+<div id="hearts"></div>
+
+<div id="scene">
+  <div id="hint">tap to open &nbsp;✦</div>
+
+  <div id="env-wrap" onclick="openEnvelope()">
+    <!-- body -->
+    <div id="env-body">
+      <div class="env-side left"></div>
+      <div class="env-side right"></div>
+    </div>
+
+    <!-- flap -->
+    <div id="flap">
+      <div class="flap-face" id="flap-front"></div>
+      <div class="flap-face" id="flap-back"></div>
+    </div>
+
+    <!-- seal -->
+    <div id="seal">🤍</div>
+
+    <!-- peek -->
+    <div id="letter-peek">
+      <div class="peek-paper">
+        <span>Happy Valentine's …</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Full letter -->
+<div id="letter-overlay">
+  <div id="backdrop"></div>
+  <div id="letter-paper">
+    <span class="orn tl">✦</span>
+    <span class="orn tr">✦</span>
+    <span class="orn bl">✦</span>
+    <span class="orn br">✦</span>
+
+    <div class="l-date">February 14th</div>
+
+    <h1 class="l-h1">Happy<br /><em>Valentine's</em></h1>
+
+    <div class="l-rule"></div>
+
+    <p class="l-body">
+      May all the good things<br />
+      come to you.
+    </p>
+
+    <p class="l-blessing">
+      God Bless you, always. &nbsp;🤍
+    </p>
+
+    <div class="l-close">
+      <span class="l-close-line"></span>
+      <span class="l-close-text">with sincerity</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── Petals ─── */
+const pColors = ['#e8c4b0','#d4a890','#ddb8a4','#c9a090'];
+for (let i = 0; i < 13; i++) {
+  const p = document.createElement('div');
+  p.className = 'petal';
+  const s = 5 + Math.random() * 6;
+  p.style.cssText = `left:${Math.random()*100}vw;width:${s}px;height:${s*1.5}px;`
+    + `background:${pColors[i%pColors.length]};`
+    + `animation-duration:${12+Math.random()*13}s;`
+    + `animation-delay:${Math.random()*11}s;`;
+  document.body.appendChild(p);
+}
+
+/* ─── Open ─── */
+let opened = false;
+
+function openEnvelope() {
+  if (opened) return;
+  opened = true;
+
+  document.getElementById('hint').classList.add('gone');
+  document.getElementById('env-wrap').classList.add('opened');
+
+  // show full letter after flap + peek animation settle
+  setTimeout(showLetter, 2000);
+}
+
+function showLetter() {
+  const ol = document.getElementById('letter-overlay');
+  ol.classList.add('visible');
+  setTimeout(startHearts, 600);
+}
+
+/* ─── Hearts ─── */
+function startHearts() {
+  const c = document.getElementById('hearts');
+  const syms = ['♡','✦','·','♡','♡'];
+  let n = 0;
+  const iv = setInterval(() => {
+    const h = document.createElement('span');
+    h.className = 'hf';
+    h.textContent = syms[n % syms.length];
+    h.style.cssText = `left:${5+Math.random()*90}vw;`
+      + `font-size:${9+Math.random()*11}px;`
+      + `animation-duration:${3.5+Math.random()*4}s;`;
+    c.appendChild(h);
+    setTimeout(() => h.remove(), 8000);
+    if (++n >= 8) clearInterval(iv);
+  }, 300);
+}
+</script>
+</body>
+</html>
